@@ -1,23 +1,15 @@
 fn main() -> std::io::Result<()> {
-    println!("\nEnter dir path:");
-    let mut user_input = String::new();
-    std::io::stdin().read_line(&mut user_input).expect("Failed to read line");
-    let cmd = user_input.trim();
+    let cmd = std::env::args().nth(1).unwrap_or_else(|| ".".to_string());
 
-    let target_path = std::fs::read_dir(cmd)?;
+    let entries = std::fs::read_dir(cmd)?;
     println!("\n=========================Output===============================\n");
-    for entry in target_path {
-
+    for entry in entries {
         let d_entry = entry?;
-        let p1 = d_entry.file_type()?.is_dir();
-        let p2 = d_entry.file_name();
-        if p1 {
-            println!("DIR:  /[{:?}]", p2);
-        } else {
-            println!("FILE:  /[{:?}]", p2);
-        }
-    };
+        let is_dir = d_entry.file_type()?.is_dir();
+        let name = d_entry.file_name();
+        let label = if is_dir { "[dir] " } else { "[file] " };
+        println!("{label}{}", name.to_string_lossy());
+    }
 
     Ok(())
-
 }
