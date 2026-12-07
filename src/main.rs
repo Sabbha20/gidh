@@ -8,14 +8,44 @@ const MARKERS: [&str; 5] = [
     "requirements.txt",
 ];
 
+const SKIP: [&str; 4] = [
+    "node_modules",
+    "target",
+    ".venv",
+    ".git",
+];
+
 fn is_project(path: &Path) -> bool {
     MARKERS.iter().any(|marker| path.join(marker).exists())
 }
 
-fn main() -> std::io::Result<()> {
-    let cmd = std::env::args().nth(1).unwrap_or_else(|| ".".to_string());
+fn skip(path: &Path) -> bool {
+    path.file_name().and_then(|n| n.to_str()).is_some_and(|n| SKIP.contains(&n))
+}
 
-    let entries = std::fs::read_dir(cmd)?;
+fn  walk(path: &Path, depth: usize) -> std::io::Result<()> {
+    let rdir = std::fs::read_dir(path)?;
+    for f in rdir {
+        let df =  f?;
+        let file_name = df.file_name();
+        let name = file_name.to_string_lossy();
+        let print_depth = " ".repeat(2*depth);
+        if skip(&df.path()) {
+            continue;
+        }
+        if df.file_type()?.is_dir() {
+            println!("{print_depth}[dir] {}", name);
+            walk(&df.path(), depth + 1)?;
+        } else {
+            println!("{print_depth}[file] {}", name);
+        }
+    
+    }
+    Ok(())
+}
+
+fn r_print(path: &Path) -> std::io::Result<()> {
+    let entries = std::fs::read_dir(path)?;
     println!("\n=========================Output===============================\n");
     for entry in entries {
         let d_entry = entry?;
@@ -26,4 +56,13 @@ fn main() -> std::io::Result<()> {
     }
 
     Ok(())
+}
+
+fn main() -> std::io::Result<()> {
+    let cmd = std::env::args().nth(1).unwrap_or_else(|| ".".to_string());
+
+    match cmd.as_str() {
+        "scan" => walk(Path::new(&std::env::args().nth(2).unwrap_or_else(|| ".".to_string())), 1),
+        _ => r_print(Path::new(&cmd)),
+    }
 }
