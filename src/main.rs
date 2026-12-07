@@ -1,3 +1,11 @@
+use std::path::Path;
+
+const MARKERS: [&str; 5] = [".git", "Cargo.toml", "package.json", "pyproject.toml", "requirements.txt"];
+
+fn is_project(path: &Path) -> bool {
+    if path.is_dir() { true } else { false }
+}
+
 fn main() -> std::io::Result<()> {
     let cmd = std::env::args().nth(1).unwrap_or_else(|| ".".to_string());
 
