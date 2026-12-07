@@ -21,13 +21,8 @@ fn main() -> std::io::Result<()> {
         let d_entry = entry?;
         let is_dir = d_entry.file_type()?.is_dir();
         let name = d_entry.file_name();
-        let label = if is_dir { "[dir] " } else { "[file] " };
-        let project = if is_project(&d_entry.path()) {
-            "[project] "
-        } else {
-            " "
-        };
-        println!("{label}--{project}--{}", name.to_string_lossy());
+        let label = if is_dir && is_project(&d_entry.path()) { "[project] " } else if is_dir { "[dir] " } else { "[file] " };
+        println!("{label}{}", name.to_string_lossy());
     }
 
     Ok(())
