@@ -1,9 +1,15 @@
 use std::path::Path;
 
-const MARKERS: [&str; 5] = [".git", "Cargo.toml", "package.json", "pyproject.toml", "requirements.txt"];
+const MARKERS: [&str; 5] = [
+    ".git",
+    "Cargo.toml",
+    "package.json",
+    "pyproject.toml",
+    "requirements.txt",
+];
 
 fn is_project(path: &Path) -> bool {
-    if path.is_dir() { true } else { false }
+    MARKERS.iter().any(|marker| path.join(marker).exists())
 }
 
 fn main() -> std::io::Result<()> {
@@ -16,7 +22,12 @@ fn main() -> std::io::Result<()> {
         let is_dir = d_entry.file_type()?.is_dir();
         let name = d_entry.file_name();
         let label = if is_dir { "[dir] " } else { "[file] " };
-        println!("{label}{}", name.to_string_lossy());
+        let project = if is_project(&d_entry.path()) {
+            "[project] "
+        } else {
+            " "
+        };
+        println!("{label}--{project}--{}", name.to_string_lossy());
     }
 
     Ok(())
