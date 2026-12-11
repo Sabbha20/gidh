@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::{fmt::Result, path::Path};
 
 const MARKERS: [&str; 5] = [
     ".git",
@@ -28,15 +28,18 @@ fn walk(path: &Path, depth: usize) -> std::io::Result<()> {
         let name = file_name.to_string_lossy();
         let print_depth = " ".repeat(4 * depth);
         let df_path = df.path();
+
+        let connectors = if df.file_type()?.is_dir() { "└──" } else { "├──" };
+
         if skip(&df_path) {
             continue;
         }
         let label = if is_project(&df_path) { "project" } else { "dir" };
         if df.file_type()?.is_dir() {
-            println!("{print_depth}[{label}] {name}");
+            println!("{print_depth}{connectors}[{label}] {name}");
             walk(&df_path, depth + 1)?;
         } else {
-            println!("{print_depth}[file] {name}");
+            println!("{print_depth}{connectors}[file] {name}");
         }
     }
     Ok(())
