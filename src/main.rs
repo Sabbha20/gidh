@@ -31,8 +31,9 @@ fn walk(path: &Path, depth: usize) -> std::io::Result<()> {
         if skip(&df_path) {
             continue;
         }
+        let label = if is_project(&df_path) { "project" } else { "dir" };
         if df.file_type()?.is_dir() {
-            println!("{print_depth}[dir] {name}");
+            println!("{print_depth}[{label}] {name}");
             walk(&df_path, depth + 1)?;
         } else {
             println!("{print_depth}[file] {name}");
