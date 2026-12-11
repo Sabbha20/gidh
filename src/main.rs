@@ -1,5 +1,6 @@
 use std::path::Path;
 
+// Marker files used to identify directories that contain a project.
 const MARKERS: [&str; 5] = [
     ".git",
     "Cargo.toml",
@@ -8,25 +9,30 @@ const MARKERS: [&str; 5] = [
     "requirements.txt",
 ];
 
+// Directory names that should be omitted from the directory tree.
 const SKIP: [&str; 4] = ["node_modules", "target", ".venv", ".git"];
 
 fn is_project(path: &Path) -> bool {
+    // A directory is considered a project when at least one marker exists inside it.
     MARKERS.iter().any(|marker| path.join(marker).exists())
 }
 
 fn skip(path: &Path) -> bool {
+    // Match only the directory/file name, then check it against the SKIP list.
     path.file_name()
         .and_then(|n| n.to_str())
         .is_some_and(|n| SKIP.contains(&n))
 }
 
 fn walk(path: &Path, prefix: &str) -> std::io::Result<()> {
+    // Read entries as a vector so they can be sorted and filtered consistently.
     let mut entries: Vec<_> = std::fs::read_dir(path)?.collect::<Result<_, _>>()?;
     entries.sort_by_key(|e| e.file_name());
     entries.retain(|e| !skip(&e.path()));
     for (i, df) in entries.iter().enumerate() {
         let file_name = df.file_name();
         let name = file_name.to_string_lossy();
+        // Use a different connector for the final entry to complete the tree branch.
         let is_last = i == entries.len() - 1;
         let is_dir = df.file_type()?.is_dir();
 
@@ -34,12 +40,14 @@ fn walk(path: &Path, prefix: &str) -> std::io::Result<()> {
         let connectors = if is_last { "└──" } else { "├──" };
 
         if is_dir {
+            // Label known project directories separately from ordinary directories.
             let label = if is_project(&df_path) {
                 "project"
             } else {
                 "dir"
             };
             println!("{prefix}{connectors}[{label}] {name}");
+            // Recurse deeper, adding indentation and branch lines for the next level.
             walk(
                 &df_path,
                 &format!("{prefix}{}", if is_last { "    " } else { "│   " }),
@@ -53,12 +61,14 @@ fn walk(path: &Path, prefix: &str) -> std::io::Result<()> {
 }
 
 fn r_print(path: &Path) -> std::io::Result<()> {
+    // List the immediate contents of a directory without descending into subdirectories.
     let entries = std::fs::read_dir(path)?;
     println!("\n=========================Output===============================\n");
     for entry in entries {
         let d_entry = entry?;
         let is_dir = d_entry.file_type()?.is_dir();
         let name = d_entry.file_name();
+        // Classify each entry so the output clearly distinguishes files, directories, and projects.
         let label = if is_dir && is_project(&d_entry.path()) {
             "[project] "
         } else if is_dir {
@@ -73,13 +83,16 @@ fn r_print(path: &Path) -> std::io::Result<()> {
 }
 
 fn main() -> std::io::Result<()> {
+    // The first argument selects the mode or, otherwise, is treated as a path to list.
     let cmd = std::env::args().nth(1).unwrap_or_else(|| ".".to_string());
 
     match cmd.as_str() {
+        // "scan" prints a recursive, indented project tree.
         "scan" => walk(
             Path::new(&std::env::args().nth(2).unwrap_or_else(|| ".".to_string())),
             "",
         ),
+        // Any other argument is a directory path for the simple listing mode.
         _ => r_print(Path::new(&cmd)),
     }
 }
