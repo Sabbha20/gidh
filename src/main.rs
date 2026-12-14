@@ -24,6 +24,22 @@ fn skip(path: &Path) -> bool {
         .is_some_and(|n| SKIP.contains(&n))
 }
 
+fn format_bytes(size: u64) -> String {
+
+    const KB: u64 = 1024;
+    const MB: u64 = KB * 1024;
+    const GB: u64 = MB * 1024;
+    const TB: u64 = GB * 1024;
+
+    match size {
+        0..KB => format!("{} B", size),
+        KB..MB => format!("{:.2} KB", size as f64 / KB as f64),
+        MB..GB => format!("{:.2} MB", size as f64 / MB as f64),
+        GB..TB => format!("{:.2} GB", size as f64 / GB as f64),
+        _ => format!("{:.2} TB", size as f64 / TB as f64),
+    }
+}
+
 fn walk(path: &Path, prefix: &str) -> std::io::Result<()> {
     // Read entries as a vector so they can be sorted and filtered consistently.
     let mut entries: Vec<_> = std::fs::read_dir(path)?.collect::<Result<_, _>>()?;
@@ -31,6 +47,8 @@ fn walk(path: &Path, prefix: &str) -> std::io::Result<()> {
     entries.retain(|e| !skip(&e.path()));
     for (i, df) in entries.iter().enumerate() {
         let file_name = df.file_name();
+        let size = df.metadata()?.len();
+        let f_size = format_bytes(size);
         let name = file_name.to_string_lossy();
         // Use a different connector for the final entry to complete the tree branch.
         let is_last = i == entries.len() - 1;
@@ -46,14 +64,14 @@ fn walk(path: &Path, prefix: &str) -> std::io::Result<()> {
             } else {
                 "dir"
             };
-            println!("{prefix}{connectors}[{label}] {name}");
+            println!("{prefix}{connectors}[{label}] {name} ({f_size})");
             // Recurse deeper, adding indentation and branch lines for the next level.
             walk(
                 &df_path,
                 &format!("{prefix}{}", if is_last { "    " } else { "│   " }),
             )?;
         } else {
-            println!("{prefix}{connectors}[file] {name}");
+            println!("{prefix}{connectors}[file] {name} ({f_size})");
         }
     }
 
